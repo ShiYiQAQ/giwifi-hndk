@@ -1,0 +1,73 @@
+import Foundation
+
+/// 打开「设置」时即时生效的印象；所有值都持久化在 UserDefaults。
+struct Settings: Equatable {
+    /// 河南地矿职业学院门户（校本部），整串即浏览器地址栏里的登录页地址。
+    static let defaultServer = "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239"
+    static let defaultWlanAc = "GiWiFi_HNDK"
+    static let defaultWlanUserIp = "172.17.32.239"
+
+    /// 仅用于升级迁移识别，不再作为默认值。
+    static let legacyServers: Set<String> = ["http://100.100.9.2"]
+    static let legacyWlanAcs: Set<String> = ["GiWiFi_lnsfHG"]
+
+    enum Theme: String, CaseIterable {
+        case system, light, dark
+        var label: String {
+            switch self {
+            case .system: return "跟随系统"
+            case .light: return "浅色"
+            case .dark: return "深色"
+            }
+        }
+    }
+
+    var username = ""
+    var password = ""
+    var serverUrl = Settings.defaultServer
+    var wlanAcName = Settings.defaultWlanAc
+    var profileId = "pc"
+    var customUa = ""
+    var remember = true
+    var themeMode: Theme = .system
+    var accent = "blue"
+    var pureBlack = false
+
+    /// 门户地址可能被粘成完整登录页 URL（带路径与查询参数）。
+    /// 会话层只需要协议 + 主机 + 端口，这里统一抽取。
+    var portalBase: String {
+        let raw = serverUrl.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let components = URLComponents(string: raw.isEmpty ? Settings.defaultServer : raw),
+              let host = components.host, !host.isEmpty else {
+            return Settings.stripTrailingSlash(raw.isEmpty ? Settings.defaultServer : raw)
+        }
+        let scheme = (components.scheme?.isEmpty == false) ? components.scheme! : "http"
+        let port = components.port.map { ":\($0)" } ?? ""
+        return scheme + "://" + host + port
+    }
+
+    /// URL 里携带的 wlanuserip；没有则返回空串，由门户按真实 IP 处理。
+    var wlanUserIp: String {
+        guard let components = URLComponents(string: serverUrl.trimmingCharacters(in: .whitespacesAndNewlines)),
+              let value = components.queryItems?.first(where: { $0.name == "wlanuserip" })?.value else {
+            return ""
+        }
+        return value.trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func stripTrailingSlash(_ value: String) -> String {
+        var out = value
+        while out.hasSuffix("/") { out.removeLast() }
+        return out
+    }
+
+    var profile: DeviceProfile {
+        if profileId == "custom" {
+            return DeviceProfile(id: "custom", label: "自定义",
+                                 userAgent: customUa.trimmingCharacters(in: .whitespacesAndNewlines))
+        }
+        return DeviceProfile.byId(profileId)
+    }
+
+    var userAgent: String { profile.userAgent }
+}

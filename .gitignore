@@ -1,0 +1,43 @@
+# 构建产物
+dist/
+build/
+shots/
+*.apk
+*.aab
+
+# 工具链与缓存（体积巨大，绝不能提交）
+.toolchain/
+.shotdata/
+node_modules/
+desktop/node_modules/
+
+# Android
+android/.gradle/
+android/app/build/
+android/local.properties
+android/keystore.properties
+*.jks
+*.keystore
+
+# iOS / Xcode
+ios/build/
+ios/DerivedData/
+ios/**/xcuserdata/
+*.xcuserstate
+*.xcworkspace/xcuserdata/
+*.ipa
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.log
+
+# 本地产出
+*.hprof
+__pycache__/
+*.pyc
+
+# 工程内的工作区数据（AI 记忆、临时截图）
+.workbuddy/

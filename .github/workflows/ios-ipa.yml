@@ -1,0 +1,143 @@
+name: Build iOS IPA
+
+# 一键出未签名 IPA：Actions 页面点 Run workflow 即可；打 tag 时自动发 Release。
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: '构建配置'
+        required: true
+        default: 'Release'
+        type: choice
+        options:
+          - Release
+          - Debug
+      clean_build:
+        description: '清空缓存重新构建'
+        required: false
+        default: false
+        type: boolean
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write   # 打 tag 时需要创建 Release
+
+concurrency:
+  group: ios-ipa-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROJECT: ios/GiWiFi.xcodeproj
+  SCHEME: GiWiFi
+  APP_NAME: GiWiFi
+
+jobs:
+  build:
+    # iOS 编译必须有 macOS runner，自带 Xcode
+    runs-on: macos-15
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: 选择 Xcode 并打印环境
+        run: |
+          set -euo pipefail
+          if [ -d /Applications/Xcode.app ]; then
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          fi
+          xcodebuild -version
+          echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"
+          swift --version 2>&1 | head -1
+
+      - name: 校验工程与 scheme
+        run: |
+          set -euo pipefail
+          test -f "$PROJECT/project.pbxproj" || { echo "::error::找不到 $PROJECT"; exit 1; }
+          xcodebuild -project "$PROJECT" -list
+
+      - name: 归档（不签名）
+        run: |
+          set -euo pipefail
+          CONFIG="${{ github.event.inputs.configuration || 'Release' }}"
+          echo "配置: $CONFIG"
+          if [ "${{ github.event.inputs.clean_build }}" = "true" ]; then
+            rm -rf build
+          fi
+          xcodebuild \
+            -project "$PROJECT" \
+            -scheme "$SCHEME" \
+            -configuration "$CONFIG" \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath "build/$APP_NAME.xcarchive" \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGN_IDENTITY="" \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGNING_ALLOWED=NO \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            DEVELOPMENT_TEAM="" \
+            CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
+            archive
+
+      - name: 打包未签名 IPA
+        run: |
+          set -euo pipefail
+          APP="build/$APP_NAME.xcarchive/Products/Applications/$APP_NAME.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::归档里没有 $APP"
+            ls -R "build/$APP_NAME.xcarchive/Products" | head -50
+            exit 1
+          fi
+
+          rm -rf build/Payload
+          mkdir -p build/Payload
+          cp -R "$APP" build/Payload/
+          cd build
+          # IPA 就是一个只含 Payload/ 的 zip
+          zip -qry "$APP_NAME-unsigned.ipa" Payload
+
+          {
+            echo "### 产物"
+            echo '```'
+            ls -lh "$APP_NAME-unsigned.ipa"
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "Payload/$APP_NAME.app/Info.plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "Payload/$APP_NAME.app/Info.plist" 2>/dev/null || true
+            /usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "Payload/$APP_NAME.app/Info.plist" 2>/dev/null || true
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 上传 IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: GiWiFi-unsigned-ipa
+          path: build/GiWiFi-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: 上传构建日志（失败排查用）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcode-build-logs
+          path: build/DerivedData/Logs/Build/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: 打 tag 时发布 Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: build/GiWiFi-unsigned.ipa
+          fail_on_unmatched_files: true
+          body: |
+            未签名 IPA，需要自行签名后安装。
+
+            1. 下载 `GiWiFi-unsigned.ipa`
+            2. 爱思助手 → 应用 → 导入 IPA
+            3. 右键应用 → 使用 Apple ID 签名 → 安装
+
+            免费 Apple ID 签名的应用 7 天后需重新签名。

@@ -1,0 +1,48 @@
+{
+  "name": "giwifi-desktop",
+  "version": "1.0.0",
+  "description": "河南地矿职业学院 · 校园网一键认证（桌面版）",
+  "main": "src/main/main.js",
+  "author": "GiWiFi",
+  "license": "MIT",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win portable --x64",
+    "dist:dir": "electron-builder --win --dir"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.hndk.giwifi.desktop",
+    "productName": "GiWiFi",
+    "directories": {
+      "output": "../dist"
+    },
+    "files": [
+      "src/**/*",
+      "build/icon.ico",
+      "!**/*.map"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "signAndEditExecutable": false,
+      "artifactName": "GiWiFi-${version}-win-${arch}.exe"
+    },
+    "portable": {
+      "artifactName": "GiWiFi-${version}-win-${arch}.exe",
+      "unpackDirName": "GiWiFiDesktop"
+    },
+    "compression": "maximum"
+  }
+}
