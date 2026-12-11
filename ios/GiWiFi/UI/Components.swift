@@ -4,10 +4,16 @@ import SwiftUI
 struct Card<Content: View>: View {
     let palette: Palette
     var padding: CGFloat = 18
-    @ViewBuilder var content: () -> Content
+    let content: Content
+
+    init(palette: Palette, padding: CGFloat = 18, @ViewBuilder content: () -> Content) {
+        self.palette = palette
+        self.padding = padding
+        self.content = content()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0, content: content)
+        VStack(alignment: .leading, spacing: 0) { content }
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(

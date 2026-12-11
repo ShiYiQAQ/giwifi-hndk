@@ -134,10 +134,13 @@ struct SettingsView: View {
     @ViewBuilder
     private func section<Content: View>(_ title: String,
                                         @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
+        let inner = content()
+        return VStack(alignment: .leading, spacing: 0) {
             SectionLabel(palette: palette, text: title)
             Card(palette: palette, padding: 16) {
-                VStack(alignment: .leading, spacing: 0, content: content)
+                VStack(alignment: .leading, spacing: 0) {
+                    inner
+                }
             }
         }
         .padding(.horizontal, 16)
