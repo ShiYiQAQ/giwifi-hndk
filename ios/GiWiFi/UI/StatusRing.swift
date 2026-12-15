@@ -1,6 +1,10 @@
+import Foundation
 import SwiftUI
 
 /// 状态圆环：在线时满环渐变 + 呼吸光晕，认证中为转动的弧，离线为静态轨道。
+///
+/// 旋转与呼吸用 `TimelineView(.animation)` 按时间连续计算：如果只靠 `@State` 切换
+/// 并附带 repeatForever 动画，认证中才出现的转弧会拿到“已经切换过”的状态而静止。
 struct StatusRing: View {
     let palette: Palette
     let tone: Color
@@ -10,9 +14,6 @@ struct StatusRing: View {
     let duration: String?
     var size: CGFloat = 216
 
-    @State private var spin = false
-    @State private var breathe = false
-
     private var lineWidth: CGFloat { 13 }
 
     var body: some View {
@@ -21,40 +22,45 @@ struct StatusRing: View {
                 .stroke(palette.stroke.opacity(palette.dark ? 0.7 : 1), lineWidth: lineWidth)
 
             if online && !busy {
-                Circle()
-                    .trim(from: 0, to: 1)
-                    .stroke(
-                        AngularGradient(colors: [palette.accentLight, palette.accent, palette.accentLight],
-                                        center: .center, startAngle: .degrees(-90),
-                                        endAngle: .degrees(270)),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .blur(radius: 8)
-                    .opacity(breathe ? 0.55 : 0.28)
-                    .scaleEffect(breathe ? 1.02 : 1.0)
+                TimelineView(.animation) { context in
+                    let phase = StatusRing.breathPhase(context.date)
+                    ZStack {
+                        Circle()
+                            .trim(from: 0, to: 1)
+                            .stroke(
+                                AngularGradient(colors: [palette.accentLight, palette.accent, palette.accentLight],
+                                                center: .center, startAngle: .degrees(-90),
+                                                endAngle: .degrees(270)),
+                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                            )
+                            .blur(radius: 8)
+                            .opacity(0.28 + 0.27 * phase)
+                            .scaleEffect(1.0 + 0.02 * phase)
 
-                Circle()
-                    .trim(from: 0, to: 1)
-                    .stroke(
-                        AngularGradient(colors: [palette.accentLight, palette.accent, palette.accentLight],
-                                        center: .center, startAngle: .degrees(-90),
-                                        endAngle: .degrees(270)),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
+                        Circle()
+                            .trim(from: 0, to: 1)
+                            .stroke(
+                                AngularGradient(colors: [palette.accentLight, palette.accent, palette.accentLight],
+                                                center: .center, startAngle: .degrees(-90),
+                                                endAngle: .degrees(270)),
+                                style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                            )
+                    }
+                }
             }
 
             if busy {
-                Circle()
-                    .trim(from: 0, to: 0.22)
-                    .stroke(
-                        AngularGradient(colors: [palette.accent.opacity(0.1), palette.accent,
-                                                 palette.accentLight],
-                                        center: .center),
-                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
-                    )
-                    .rotationEffect(.degrees(spin ? 360 : 0))
-                    .animation(.linear(duration: 1.05).repeatForever(autoreverses: false),
-                               value: spin)
+                TimelineView(.animation) { context in
+                    Circle()
+                        .trim(from: 0, to: 0.22)
+                        .stroke(
+                            AngularGradient(colors: [palette.accent.opacity(0.1), palette.accent,
+                                                     palette.accentLight],
+                                            center: .center),
+                            style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                        )
+                        .rotationEffect(.degrees(-90 + StatusRing.spinAngle(context.date)))
+                }
             }
 
             if !online && !busy {
@@ -86,11 +92,19 @@ struct StatusRing: View {
             }
         }
         .frame(width: size, height: size)
-        .onAppear {
-            spin = true
-            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
-                breathe = true
-            }
-        }
+    }
+
+    /// 认证中弧线角度：1.05 秒转一圈。
+    private static func spinAngle(_ date: Date) -> Double {
+        let period = 1.05
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
+        return (t / period) * 360
+    }
+
+    /// 在线光晕呼吸相位 0…1，周期 4.8 秒往返。
+    private static func breathPhase(_ date: Date) -> Double {
+        let period = 4.8
+        let t = date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: period)
+        return 0.5 - 0.5 * cos(t / period * 2 * .pi)
     }
 }
