@@ -192,7 +192,7 @@ function stateSnapshot() {
       wlanAc: store.DEFAULT_WLAN_AC,
     },
     portalBase: store.portalBase(settings),
-    wlanUserIp: store.wlanUserIp(settings),
+    wlanUserIp: store.displayUserIp(settings),
     autoStartSupported: !!autoLaunchPath(),
     version: app.getVersion(),
   };

@@ -10,11 +10,13 @@ import org.json.JSONObject;
  */
 public final class Settings {
 
-    /** 河南地矿职业学院门户（校本部）。整串就是浏览器地址栏里的登录页地址。 */
+    /**
+     * 河南地矿职业学院门户（校本部）。不带 wlanuserip：由门户按请求来源 IP 识别，
+     * 否则手机连校园网时会拿电脑的 IP 去认证，导致“服务器提示成功但未检测到在线”。
+     */
     public static final String DEFAULT_SERVER =
-            "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239";
+            "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK";
     public static final String DEFAULT_WLAN_AC = "GiWiFi_HNDK";
-    public static final String DEFAULT_WLAN_USER_IP = "172.17.32.239";
 
     /** 旧版本全平台默认 "pc"；安卓端按设备形态自动选手机或平板。 */
     public static final String LEGACY_PROFILE_ID = "pc";
@@ -23,6 +25,8 @@ public final class Settings {
     /** 仅供升级迁移识别，不再作为默认值。 */
     private static final String LEGACY_SERVER = "http://100.100.9.2";
     private static final String LEGACY_WLAN_AC = "GiWiFi_lnsfHG";
+    private static final String LEGACY_DEFAULT_SERVER =
+            "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239";
 
     public static final String THEME_SYSTEM = "system";
     public static final String THEME_LIGHT = "light";
@@ -68,6 +72,12 @@ public final class Settings {
         } catch (Exception e) {
             return "";
         }
+    }
+
+    /** 界面展示用的本机上网 IP：优先 URL 显式指定，否则自动探测当前 Wi-Fi 地址。 */
+    public String displayUserIp() {
+        String explicit = wlanUserIp();
+        return explicit.isEmpty() ? LocalIp.detect() : explicit;
     }
 
     private static String stripTrailingSlash(String value) {
@@ -139,7 +149,8 @@ public final class Settings {
         s.pureBlack = o.optBoolean("pure_black", false);
         // 旧版本默认指向另一所学校，升级时把“未改动过的默认值”迁移到当前学校，
         // 用户自己填的地址保持原样。
-        if (s.serverUrl.isEmpty() || LEGACY_SERVER.equals(s.serverUrl.trim())) {
+        if (s.serverUrl.isEmpty() || LEGACY_SERVER.equals(s.serverUrl.trim())
+                || LEGACY_DEFAULT_SERVER.equals(s.serverUrl.trim())) {
             s.serverUrl = DEFAULT_SERVER;
         }
         if (s.wlanAcName.isEmpty() || LEGACY_WLAN_AC.equals(s.wlanAcName.trim())) {

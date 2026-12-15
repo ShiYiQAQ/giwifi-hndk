@@ -14,18 +14,19 @@
 		5041E4D47F89FA8F4381F1A3 /* PortalClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7F9D1C7F60C5AB28802DA324 /* PortalClient.swift */; };
 		6B19788CE8B49FC4A7400D06 /* PortalError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D6FB33A76CA846844ABBA4E /* PortalError.swift */; };
 		3E32A03159A8CD7255DBA4F8 /* DeviceProfile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BB98886D357F157479A6A0F /* DeviceProfile.swift */; };
-		90986DC1C92A599FC5D97A03 /* LogEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6853125D1E4A2384C9A813FB /* LogEntry.swift */; };
-		DA8952E65C9F86A92605602F /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91ABC5589DE25BF128DF8D90 /* Settings.swift */; };
-		E3D84DC3CF2535BEC3F059D8 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D5F0830229E2C08E0AA04A4 /* SettingsStore.swift */; };
-		7A6F45B9EE34BE8A96C76AC0 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC0C9AEFEFC46F9A413E787 /* AppState.swift */; };
-		AADE7B42DCEF6DC572654642 /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD77D2040675B1BC4501666A /* Components.swift */; };
-		F28BBC2C1B404365AD709CDD /* LogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2B3773157A982E63088F6D /* LogsView.swift */; };
-		9FAFB5AAC70DC853EDC91411 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = B47F8C2916983B77FF00DE44 /* Palette.swift */; };
-		06E53C5C0F33226D68C7C1E5 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84D8F66416E1ACC8AD682F8D /* RootView.swift */; };
-		BF74EA9A637211609637780D /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EE8BCDC1519DFD01BCDF75 /* SettingsView.swift */; };
-		3665D9F5753A1BEA275BB346 /* StatusRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = E915CE232256FAC8254A4755 /* StatusRing.swift */; };
-		69B242F8B7CD9800AC895D86 /* StatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2DD32408F867FBD0D05DFE8 /* StatusView.swift */; };
-		01CE3BE7F4146D9459C56DB7 /* GiWiFiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4505B31353638958987668D /* GiWiFiApp.swift */; };
+		90986DC1C92A599FC5D97A03 /* LocalIp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6853125D1E4A2384C9A813FB /* LocalIp.swift */; };
+		DA8952E65C9F86A92605602F /* LogEntry.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91ABC5589DE25BF128DF8D90 /* LogEntry.swift */; };
+		E3D84DC3CF2535BEC3F059D8 /* Settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9D5F0830229E2C08E0AA04A4 /* Settings.swift */; };
+		7A6F45B9EE34BE8A96C76AC0 /* SettingsStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = DEC0C9AEFEFC46F9A413E787 /* SettingsStore.swift */; };
+		AADE7B42DCEF6DC572654642 /* AppState.swift in Sources */ = {isa = PBXBuildFile; fileRef = FD77D2040675B1BC4501666A /* AppState.swift */; };
+		F28BBC2C1B404365AD709CDD /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E2B3773157A982E63088F6D /* Components.swift */; };
+		9FAFB5AAC70DC853EDC91411 /* LogsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B47F8C2916983B77FF00DE44 /* LogsView.swift */; };
+		06E53C5C0F33226D68C7C1E5 /* Palette.swift in Sources */ = {isa = PBXBuildFile; fileRef = 84D8F66416E1ACC8AD682F8D /* Palette.swift */; };
+		BF74EA9A637211609637780D /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D4EE8BCDC1519DFD01BCDF75 /* RootView.swift */; };
+		3665D9F5753A1BEA275BB346 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E915CE232256FAC8254A4755 /* SettingsView.swift */; };
+		69B242F8B7CD9800AC895D86 /* StatusRing.swift in Sources */ = {isa = PBXBuildFile; fileRef = B2DD32408F867FBD0D05DFE8 /* StatusRing.swift */; };
+		01CE3BE7F4146D9459C56DB7 /* StatusView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A4505B31353638958987668D /* StatusView.swift */; };
+		9802208EC4AB84F6A9CA3B37 /* GiWiFiApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1BFB6718B695ED0CFB97187A /* GiWiFiApp.swift */; };
 		1655CE948CB2B27F8B95A5E7 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B76B4CB570861933D34B0DD3 /* Assets.xcassets */; };
 /* End PBXBuildFile section */
 
@@ -37,18 +38,19 @@
 		7F9D1C7F60C5AB28802DA324 /* PortalClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortalClient.swift; sourceTree = "<group>"; };
 		6D6FB33A76CA846844ABBA4E /* PortalError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PortalError.swift; sourceTree = "<group>"; };
 		7BB98886D357F157479A6A0F /* DeviceProfile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeviceProfile.swift; sourceTree = "<group>"; };
-		6853125D1E4A2384C9A813FB /* LogEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEntry.swift; sourceTree = "<group>"; };
-		91ABC5589DE25BF128DF8D90 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
-		9D5F0830229E2C08E0AA04A4 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
-		DEC0C9AEFEFC46F9A413E787 /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
-		FD77D2040675B1BC4501666A /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
-		1E2B3773157A982E63088F6D /* LogsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsView.swift; sourceTree = "<group>"; };
-		B47F8C2916983B77FF00DE44 /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
-		84D8F66416E1ACC8AD682F8D /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
-		D4EE8BCDC1519DFD01BCDF75 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
-		E915CE232256FAC8254A4755 /* StatusRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusRing.swift; sourceTree = "<group>"; };
-		B2DD32408F867FBD0D05DFE8 /* StatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusView.swift; sourceTree = "<group>"; };
-		A4505B31353638958987668D /* GiWiFiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GiWiFiApp.swift; sourceTree = "<group>"; };
+		6853125D1E4A2384C9A813FB /* LocalIp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalIp.swift; sourceTree = "<group>"; };
+		91ABC5589DE25BF128DF8D90 /* LogEntry.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogEntry.swift; sourceTree = "<group>"; };
+		9D5F0830229E2C08E0AA04A4 /* Settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Settings.swift; sourceTree = "<group>"; };
+		DEC0C9AEFEFC46F9A413E787 /* SettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsStore.swift; sourceTree = "<group>"; };
+		FD77D2040675B1BC4501666A /* AppState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppState.swift; sourceTree = "<group>"; };
+		1E2B3773157A982E63088F6D /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
+		B47F8C2916983B77FF00DE44 /* LogsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogsView.swift; sourceTree = "<group>"; };
+		84D8F66416E1ACC8AD682F8D /* Palette.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Palette.swift; sourceTree = "<group>"; };
+		D4EE8BCDC1519DFD01BCDF75 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
+		E915CE232256FAC8254A4755 /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		B2DD32408F867FBD0D05DFE8 /* StatusRing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusRing.swift; sourceTree = "<group>"; };
+		A4505B31353638958987668D /* StatusView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatusView.swift; sourceTree = "<group>"; };
+		1BFB6718B695ED0CFB97187A /* GiWiFiApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GiWiFiApp.swift; sourceTree = "<group>"; };
 		BC39CB5D2C53D23CBB1444F4 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B76B4CB570861933D34B0DD3 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		924CA6E198D5DC6D6F94B0A9 /* GiWiFi.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GiWiFi.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -76,7 +78,7 @@
 		90054B6222EEBF8105AAD8C1 /* GiWiFi */ = {
 			isa = PBXGroup;
 			children = (
-			A4505B31353638958987668D /* GiWiFiApp.swift */,
+			1BFB6718B695ED0CFB97187A /* GiWiFiApp.swift */,
 			247D51736E3F015AA47B8AF5 /* Core */,
 			5CD26F4646DBE4B3D7AB92A4 /* Data */,
 			FABFA5B1B695980F6F50A180 /* UI */,
@@ -103,9 +105,10 @@
 			isa = PBXGroup;
 			children = (
 			7BB98886D357F157479A6A0F /* DeviceProfile.swift */,
-			6853125D1E4A2384C9A813FB /* LogEntry.swift */,
-			91ABC5589DE25BF128DF8D90 /* Settings.swift */,
-			9D5F0830229E2C08E0AA04A4 /* SettingsStore.swift */,
+			6853125D1E4A2384C9A813FB /* LocalIp.swift */,
+			91ABC5589DE25BF128DF8D90 /* LogEntry.swift */,
+			9D5F0830229E2C08E0AA04A4 /* Settings.swift */,
+			DEC0C9AEFEFC46F9A413E787 /* SettingsStore.swift */,
 			);
 			path = Data;
 			sourceTree = "<group>";
@@ -113,14 +116,14 @@
 		FABFA5B1B695980F6F50A180 /* UI */ = {
 			isa = PBXGroup;
 			children = (
-			DEC0C9AEFEFC46F9A413E787 /* AppState.swift */,
-			FD77D2040675B1BC4501666A /* Components.swift */,
-			1E2B3773157A982E63088F6D /* LogsView.swift */,
-			B47F8C2916983B77FF00DE44 /* Palette.swift */,
-			84D8F66416E1ACC8AD682F8D /* RootView.swift */,
-			D4EE8BCDC1519DFD01BCDF75 /* SettingsView.swift */,
-			E915CE232256FAC8254A4755 /* StatusRing.swift */,
-			B2DD32408F867FBD0D05DFE8 /* StatusView.swift */,
+			FD77D2040675B1BC4501666A /* AppState.swift */,
+			1E2B3773157A982E63088F6D /* Components.swift */,
+			B47F8C2916983B77FF00DE44 /* LogsView.swift */,
+			84D8F66416E1ACC8AD682F8D /* Palette.swift */,
+			D4EE8BCDC1519DFD01BCDF75 /* RootView.swift */,
+			E915CE232256FAC8254A4755 /* SettingsView.swift */,
+			B2DD32408F867FBD0D05DFE8 /* StatusRing.swift */,
+			A4505B31353638958987668D /* StatusView.swift */,
 			);
 			path = UI;
 			sourceTree = "<group>";
@@ -209,18 +212,19 @@
 			5041E4D47F89FA8F4381F1A3 /* PortalClient.swift in Sources */,
 			6B19788CE8B49FC4A7400D06 /* PortalError.swift in Sources */,
 			3E32A03159A8CD7255DBA4F8 /* DeviceProfile.swift in Sources */,
-			90986DC1C92A599FC5D97A03 /* LogEntry.swift in Sources */,
-			DA8952E65C9F86A92605602F /* Settings.swift in Sources */,
-			E3D84DC3CF2535BEC3F059D8 /* SettingsStore.swift in Sources */,
-			7A6F45B9EE34BE8A96C76AC0 /* AppState.swift in Sources */,
-			AADE7B42DCEF6DC572654642 /* Components.swift in Sources */,
-			F28BBC2C1B404365AD709CDD /* LogsView.swift in Sources */,
-			9FAFB5AAC70DC853EDC91411 /* Palette.swift in Sources */,
-			06E53C5C0F33226D68C7C1E5 /* RootView.swift in Sources */,
-			BF74EA9A637211609637780D /* SettingsView.swift in Sources */,
-			3665D9F5753A1BEA275BB346 /* StatusRing.swift in Sources */,
-			69B242F8B7CD9800AC895D86 /* StatusView.swift in Sources */,
-			01CE3BE7F4146D9459C56DB7 /* GiWiFiApp.swift in Sources */,
+			90986DC1C92A599FC5D97A03 /* LocalIp.swift in Sources */,
+			DA8952E65C9F86A92605602F /* LogEntry.swift in Sources */,
+			E3D84DC3CF2535BEC3F059D8 /* Settings.swift in Sources */,
+			7A6F45B9EE34BE8A96C76AC0 /* SettingsStore.swift in Sources */,
+			AADE7B42DCEF6DC572654642 /* AppState.swift in Sources */,
+			F28BBC2C1B404365AD709CDD /* Components.swift in Sources */,
+			9FAFB5AAC70DC853EDC91411 /* LogsView.swift in Sources */,
+			06E53C5C0F33226D68C7C1E5 /* Palette.swift in Sources */,
+			BF74EA9A637211609637780D /* RootView.swift in Sources */,
+			3665D9F5753A1BEA275BB346 /* SettingsView.swift in Sources */,
+			69B242F8B7CD9800AC895D86 /* StatusRing.swift in Sources */,
+			01CE3BE7F4146D9459C56DB7 /* StatusView.swift in Sources */,
+			9802208EC4AB84F6A9CA3B37 /* GiWiFiApp.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -1,15 +1,21 @@
 'use strict';
 
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
 
-/** 河南地矿职业学院门户（校本部）。整串就是浏览器地址栏里的登录页地址。 */
+/**
+ * 河南地矿职业学院门户（校本部）。不带 wlanuserip：由门户按请求来源 IP 识别，
+ * 否则手机连校园网时会拿电脑的 IP 去认证，导致“服务器提示成功但未检测到在线”。
+ */
 const DEFAULT_SERVER =
-  'http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239';
+  'http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK';
 const DEFAULT_WLAN_AC = 'GiWiFi_HNDK';
 
 /** 仅供升级迁移识别，不再作为默认值。 */
 const LEGACY_SERVER = 'http://100.100.9.2';
+const LEGACY_DEFAULT_SERVER =
+  'http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239';
 const LEGACY_WLAN_AC = 'GiWiFi_lnsfHG';
 
 const ACCENT_KEYS = ['blue', 'gold', 'violet', 'green', 'orange'];
@@ -89,7 +95,7 @@ function portalBase(settings) {
 /** URL 里携带的 wlanuserip；没有则返回空串，由门户按客户端真实 IP 处理。 */
 function wlanUserIp(settings) {
   const raw = (settings.server_url || '').trim();
-  if (!raw) return '172.17.32.239';
+  if (!raw) return '';
   try {
     const url = new URL(raw);
     const value = url.searchParams.get('wlanuserip');
@@ -97,6 +103,32 @@ function wlanUserIp(settings) {
   } catch (e) {
     return '';
   }
+}
+
+/** 本机当前局域网 IPv4 地址探测（仅用于界面展示“本机上网 IP”）。 */
+function localIpv4() {
+  let fallback = '';
+  try {
+    const ifaces = os.networkInterfaces();
+    for (const [name, list] of Object.entries(ifaces)) {
+      for (const item of list || []) {
+        const family = typeof item.family === 'number' ? item.family : (item.family === 'IPv4' ? 4 : 6);
+        if (family !== 4 || item.internal) continue;
+        if (!item.address || item.address.startsWith('169.254.')) continue;
+        if (/^(en0|wlan|wi-fi|ethernet|eth)/i.test(name)) return item.address;
+        if (!fallback) fallback = item.address;
+      }
+    }
+  } catch (e) {
+    /* 探测失败则隐藏该行 */
+  }
+  return fallback;
+}
+
+/** 界面展示用的本机上网 IP：优先 URL 显式指定，否则自动探测当前局域网地址。 */
+function displayUserIp(settings) {
+  const explicit = wlanUserIp(settings);
+  return explicit || localIpv4();
 }
 
 function profileById(id) {
@@ -142,7 +174,8 @@ function normalizeSettings(raw) {
 
   // 旧版本默认指向另一所学校，升级时把“未改动过的默认值”迁移到当前学校，
   // 用户自己填的地址保持原样。
-  if (!settings.server_url || settings.server_url.trim() === LEGACY_SERVER) {
+  if (!settings.server_url || settings.server_url.trim() === LEGACY_SERVER
+      || settings.server_url.trim() === LEGACY_DEFAULT_SERVER) {
     settings.server_url = DEFAULT_SERVER;
   }
   if (!settings.wlan_ac_name || settings.wlan_ac_name.trim() === LEGACY_WLAN_AC) {
@@ -230,6 +263,8 @@ module.exports = {
   normalizeSettings,
   portalBase,
   wlanUserIp,
+  displayUserIp,
+  localIpv4,
   userAgent,
   profileById,
 };

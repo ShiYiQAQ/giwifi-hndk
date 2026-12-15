@@ -222,10 +222,10 @@ struct StatusView: View {
                 Hairline(palette: palette)
                 InfoRow(palette: palette, title: "AC 名称",
                         value: state.settings.wlanAcName, mono: true)
-                if !state.settings.wlanUserIp.isEmpty {
+                if !state.settings.displayUserIp.isEmpty {
                     Hairline(palette: palette)
                     InfoRow(palette: palette, title: "本机上网 IP",
-                            value: state.settings.wlanUserIp, mono: true)
+                            value: state.settings.displayUserIp, mono: true)
                 }
                 if state.onlineStatus == .online, let live = state.liveDuration(at: now) {
                     Hairline(palette: palette)

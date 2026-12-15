@@ -17,6 +17,7 @@ SOURCES = [
     ('Core', 'PortalClient.swift'),
     ('Core', 'PortalError.swift'),
     ('Data', 'DeviceProfile.swift'),
+    ('Data', 'LocalIp.swift'),
     ('Data', 'LogEntry.swift'),
     ('Data', 'Settings.swift'),
     ('Data', 'SettingsStore.swift'),

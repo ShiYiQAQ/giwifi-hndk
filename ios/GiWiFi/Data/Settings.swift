@@ -3,13 +3,16 @@ import UIKit
 
 /// 打开「设置」时即时生效的印象；所有值都持久化在 UserDefaults。
 struct Settings: Equatable {
-    /// 河南地矿职业学院门户（校本部），整串即浏览器地址栏里的登录页地址。
-    static let defaultServer = "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239"
+    /// 河南地矿职业学院门户（校本部）。不带 wlanuserip：由门户按请求来源 IP 识别，
+    /// 否则手机会拿电脑的 IP 去认证，导致“服务器提示成功但未检测到在线”。
+    static let defaultServer = "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK"
     static let defaultWlanAc = "GiWiFi_HNDK"
-    static let defaultWlanUserIp = "172.17.32.239"
 
     /// 仅用于升级迁移识别，不再作为默认值。
-    static let legacyServers: Set<String> = ["http://100.100.9.2"]
+    static let legacyServers: Set<String> = [
+        "http://100.100.9.2",
+        "http://172.19.1.11/gportal/web/login?wlanacname=GiWiFi_HNDK&wlanuserip=172.17.32.239",
+    ]
     static let legacyWlanAcs: Set<String> = ["GiWiFi_lnsfHG"]
     /// 旧版本全平台默认 "pc"；iOS 端按设备形态自动识别为 iPhone / iPad。
     static let legacyProfileId = "pc"
@@ -61,6 +64,12 @@ struct Settings: Equatable {
             return ""
         }
         return value.trimmingCharacters(in: .whitespaces)
+    }
+
+    /// 界面展示用的本机上网 IP：优先 URL 显式指定，否则自动探测当前 Wi-Fi 地址。
+    var displayUserIp: String {
+        let explicit = wlanUserIp
+        return explicit.isEmpty ? LocalIp.detect() : explicit
     }
 
     private static func stripTrailingSlash(_ value: String) -> String {

@@ -345,7 +345,7 @@ public class StatusPage extends Page {
         deviceText.setText("当前设备 · " + settings.profile().label);
         deviceValue.setText(settings.profile().label);
         portalValue.setText(settings.portalBase().replace("http://", "").replace("https://", ""));
-        String userIp = settings.wlanUserIp();
+        String userIp = settings.displayUserIp();
         if (userIp.isEmpty()) {
             ipRow.setVisibility(View.GONE);
         } else {
