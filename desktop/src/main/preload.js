@@ -13,6 +13,7 @@ contextBridge.exposeInMainWorld('giwifi', {
 
   login: () => ipcRenderer.invoke('auth:login'),
   cancel: () => ipcRenderer.invoke('auth:cancel'),
+  logout: () => ipcRenderer.invoke('auth:logout'),
   checkOnline: () => ipcRenderer.invoke('auth:check'),
 
   clearLogs: () => ipcRenderer.invoke('logs:clear'),

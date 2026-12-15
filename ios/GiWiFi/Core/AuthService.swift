@@ -154,4 +154,9 @@ final class AuthService {
     func checkOnline(userAgent: String) async -> OnlineStatus {
         await portal.checkOnline(userAgent: userAgent)
     }
+
+    /// 当前设备在线时长（HH:MM:SS）；离线或解析失败返回 nil。
+    func fetchOnlineDuration(userAgent: String) async -> String? {
+        try? await portal.fetchOnlineDuration(userAgent: userAgent)
+    }
 }

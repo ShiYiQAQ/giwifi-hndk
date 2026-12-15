@@ -68,6 +68,8 @@ public final class AppState {
     public boolean cancelling;
     public OnlineStatus onlineStatus;
     public String onlineDuration;
+    /** 每次同步到新的在线时长自增，供视图重置本地秒表基线。 */
+    public int durationSeq;
 
     private volatile AuthService active;
     private ConfirmUi confirmUi;
@@ -205,6 +207,7 @@ public final class AppState {
                 success = finalOk;
                 message = finalText;
                 onlineDuration = finalDuration;
+                durationSeq++;
                 onlineStatus = finalStatus;
                 if (active == service) active = null;
                 notifyListeners();
@@ -223,9 +226,14 @@ public final class AppState {
             AuthService service = new AuthService(s.portalBase(), s.wlanAcName, s.wlanUserIp());
             OnlineStatus status;
             String text;
+            String duration = null;
             try {
                 status = service.checkOnline(ua);
                 text = status.message;
+                if (status == OnlineStatus.ONLINE) {
+                    // 在线时顺带取一次时长，用于状态页秒表；取不到不影响在线判定。
+                    duration = service.fetchOnlineDuration(ua);
+                }
             } catch (AuthCancelledException e) {
                 status = OnlineStatus.UNKNOWN;
                 text = "认证已停止";
@@ -235,9 +243,12 @@ public final class AppState {
             }
             final OnlineStatus finalStatus = status;
             final String finalText = text;
+            final String finalDuration = status == OnlineStatus.ONLINE ? duration : null;
             main.post(() -> {
                 checking = false;
                 onlineStatus = finalStatus;
+                onlineDuration = finalDuration;
+                durationSeq++;
                 success = finalStatus == OnlineStatus.ONLINE;
                 message = finalText;
                 notifyListeners();

@@ -86,7 +86,7 @@ class AuthService {
           // 已在线并不能证明账号密码正确。询问用户是否下线切换；
           // 取消或注销失败时都按“未完成认证”返回，绝不显示认证成功。
           const confirmed =
-            typeof confirm === 'function' && confirm.confirmSwitch
+            confirm && typeof confirm.confirmSwitch === 'function'
               ? await confirm.confirmSwitch()
               : false;
           if (!confirmed) {
@@ -141,7 +141,7 @@ class AuthService {
           }
           report('REBINDING');
           const confirmed =
-            typeof confirm === 'function' && confirm.confirmRebind
+            confirm && typeof confirm.confirmRebind === 'function'
               ? await confirm.confirmRebind(info)
               : false;
           if (!confirmed) {
@@ -196,6 +196,11 @@ class AuthService {
 
   async onlineDuration(userAgent) {
     return this.session().fetchOnlineDuration(userAgent);
+  }
+
+  /** 注销当前设备（手动下线）。 */
+  async logout(userAgent) {
+    return this.session().logout(userAgent);
   }
 }
 

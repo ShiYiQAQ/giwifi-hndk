@@ -1,9 +1,14 @@
+import Combine
 import SwiftUI
 
 /// 状态页：圆环状态、账号、主操作、结果横幅、连接信息与最近记录。
 struct StatusView: View {
     @ObservedObject var state: AppState
     let palette: Palette
+
+    /// 每秒推进一次，让在线时长像秒表一样跳动。
+    @State private var now = Date()
+    private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var online: Bool { state.onlineStatus == .online }
     private var tone: Color {
@@ -36,7 +41,7 @@ struct StatusView: View {
                     VStack(spacing: 16) {
                         StatusRing(palette: palette, tone: tone,
                                    busy: state.busy, online: online,
-                                   label: statusLabel, duration: state.onlineDuration)
+                                   label: statusLabel, duration: state.liveDuration(at: now))
 
                         HStack(spacing: 8) {
                             Circle()
@@ -128,6 +133,7 @@ struct StatusView: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .background(palette.bg)
+        .onReceive(clock) { now = $0 }
     }
 
     private var header: some View {
@@ -186,6 +192,10 @@ struct StatusView: View {
                     Hairline(palette: palette)
                     InfoRow(palette: palette, title: "本机上网 IP",
                             value: state.settings.wlanUserIp, mono: true)
+                }
+                if state.onlineStatus == .online, let live = state.liveDuration(at: now) {
+                    Hairline(palette: palette)
+                    InfoRow(palette: palette, title: "在线时长", value: live, mono: true)
                 }
                 Hairline(palette: palette)
                 InfoRow(palette: palette, title: "设备类型",

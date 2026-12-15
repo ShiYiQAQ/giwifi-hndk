@@ -457,7 +457,7 @@ class PortalClient {
 
   /** 单次“拉登录页 → 加密 → 提交”并解析服务器返回。 */
   async submitCredentials(username, password, userAgent, accountType) {
-    const html = await this.fetchLoginPage(userAgent);
+    let html = await this.fetchLoginPage(userAgent);
 
     if (!hasPasswordInput(html)) {
       // 移动端在线首页无表单，且页面 JS 模板里带 logout/online_duration 等字样，
@@ -465,11 +465,23 @@ class PortalClient {
       if (await this.hasActiveSession(userAgent)) {
         return { kind: 'ALREADY_ONLINE', message: '当前设备已在线' };
       }
-      return {
-        kind: 'FAILED',
-        message: '响应不是登录页（可能已在线，或未连接校园网）',
-        resultCode: null,
-      };
+      // 刚注销/切换设备后门户可能短暂返回非登录页（过渡页或错误页），
+      // 有限次等待后重试，避免把设备直接留在离线状态。
+      for (let i = 0; i < 3; i++) {
+        await this.token.sleep(2000);
+        html = await this.fetchLoginPage(userAgent);
+        if (hasPasswordInput(html)) break;
+        if (await this.hasActiveSession(userAgent)) {
+          return { kind: 'ALREADY_ONLINE', message: '当前设备已在线' };
+        }
+      }
+      if (!hasPasswordInput(html)) {
+        return {
+          kind: 'FAILED',
+          message: '响应不是登录页（可能已在线，或未连接校园网）',
+          resultCode: null,
+        };
+      }
     }
 
     // PC 端设备已在线时登录页仍渲染表单，不能仅凭表单判断状态；
@@ -512,7 +524,7 @@ class PortalClient {
       is_mobile: orDefault(value(hidden, 'is_mobile'), '0'),
       iv,
       login_type: orDefault(value(hidden, 'login_type'), '1'),
-      account_type: accountType || '0',
+      account_type: accountType || '2',
       user_account: username,
       user_password: password,
     };

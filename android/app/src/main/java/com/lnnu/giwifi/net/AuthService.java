@@ -206,6 +206,11 @@ public final class AuthService {
         return session().checkOnline(userAgent);
     }
 
+    /** 当前设备在线时长（HH:MM:SS）；离线或解析失败返回 null。 */
+    public String fetchOnlineDuration(String userAgent) throws AuthCancelledException {
+        return session().fetchOnlineDuration(userAgent);
+    }
+
     private static void report(StageListener listener, LoginStage stage) {
         if (listener == null) return;
         try {

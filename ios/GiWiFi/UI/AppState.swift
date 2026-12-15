@@ -27,6 +27,8 @@ final class AppState: ObservableObject, ConfirmHandler {
     @Published private(set) var bannerSuccess = false
     @Published private(set) var onlineStatus: OnlineStatus = .unknown
     @Published private(set) var onlineDuration: String?
+    /// 最近一次从门户同步到在线时长的时刻，用于本地秒表推算当前时长。
+    @Published private(set) var onlineDurationSyncedAt: Date?
 
     @Published var confirmRequest: ConfirmRequest?
 
@@ -146,8 +148,14 @@ final class AppState: ObservableObject, ConfirmHandler {
         bannerMessage = text
         bannerSuccess = ok
         onlineStatus = status
-        if ok { onlineDuration = duration }
-        if !ok && status != .online { onlineDuration = nil }
+        if ok {
+            onlineDuration = duration
+            onlineDurationSyncedAt = duration == nil ? nil : Date()
+        }
+        if !ok && status != .online {
+            onlineDuration = nil
+            onlineDurationSyncedAt = nil
+        }
         resolveConfirm(false)
     }
 
@@ -165,7 +173,34 @@ final class AppState: ObservableObject, ConfirmHandler {
                                   wlanUserIp: s.wlanUserIp)
         let status = await service.checkOnline(userAgent: s.userAgent)
         onlineStatus = status
-        if status != .online { onlineDuration = nil }
+        if status == .online {
+            onlineDuration = await service.fetchOnlineDuration(userAgent: s.userAgent)
+            onlineDurationSyncedAt = onlineDuration == nil ? nil : Date()
+        } else {
+            onlineDuration = nil
+            onlineDurationSyncedAt = nil
+        }
+    }
+
+    /// 以最近一次同步到的在线时长为基线，推算此刻应显示的 HH:MM:SS。
+    func liveDuration(at date: Date) -> String? {
+        guard let base = onlineDuration else { return nil }
+        guard let synced = onlineDurationSyncedAt,
+              let seconds = Self.parseDuration(base) else { return base }
+        let delta = max(0, Int(date.timeIntervalSince(synced)))
+        return Self.formatDuration(seconds + delta)
+    }
+
+    private static func parseDuration(_ text: String) -> Int? {
+        let parts = text.split(separator: ":")
+        guard parts.count == 3,
+              let h = Int(parts[0]), let m = Int(parts[1]), let s = Int(parts[2]) else { return nil }
+        return h * 3600 + m * 60 + s
+    }
+
+    private static func formatDuration(_ total: Int) -> String {
+        let s = max(0, total)
+        return String(format: "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
     }
 
     func clearLogs() {

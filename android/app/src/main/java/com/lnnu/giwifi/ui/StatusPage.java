@@ -2,6 +2,9 @@ package com.lnnu.giwifi.ui;
 
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
@@ -47,6 +50,22 @@ public class StatusPage extends Page {
     private View ipRow;
     private LinearLayout recentList;
 
+    /** 在线秒表：以门户返回的时长为基线，本地每秒推进，直到下一次同步。 */
+    private final Handler ticker = new Handler(Looper.getMainLooper());
+    private boolean ticking;
+    private int tickBaseSeconds;
+    private long tickBaseAt;
+    private int tickSeq = -1;
+    private final Runnable tickRun = new Runnable() {
+        @Override
+        public void run() {
+            if (!ticking) return;
+            applyTick();
+            long elapsed = SystemClock.elapsedRealtime() - tickBaseAt;
+            ticker.postDelayed(this, 1000L - (elapsed % 1000L));
+        }
+    };
+
     public StatusPage(MainActivity host) {
         super(host);
     }
@@ -57,6 +76,16 @@ public class StatusPage extends Page {
         scroll.setClipToPadding(false);
         scroll.setVerticalScrollBarEnabled(false);
         scroll.setFillViewport(true);
+        scroll.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                stopTicker();
+            }
+        });
 
         LinearLayout content = Ui.column(host);
         content.setPadding(dp(18), dp(6), dp(18), dp(96));
@@ -265,7 +294,13 @@ public class StatusPage extends Page {
         // 时长只在真正有数据时出现：待检测/未认证时显示 "--:--:--" 只是噪声
         boolean showDuration = busy || (online && state.onlineDuration != null);
         durationText.setVisibility(showDuration ? View.VISIBLE : View.GONE);
-        durationText.setText(busy ? "正在进行…" : (state.onlineDuration == null ? "" : state.onlineDuration));
+        if (busy) {
+            durationText.setText("正在进行…");
+        } else if (online && state.onlineDuration != null) {
+            durationText.setText(state.onlineDuration);
+        } else {
+            durationText.setText("");
+        }
         captionText.setText(online ? "当前在线时长" : (busy ? "认证进行中" : "尚未认证"));
 
         ring.configure(alpha(palette.text, 0.08f), tone,
@@ -286,6 +321,7 @@ public class StatusPage extends Page {
             ipValue.setText(userIp);
         }
         durationValue.setText(state.onlineDuration == null ? "--:--:--" : state.onlineDuration);
+        syncTicker(online, busy);
 
         int start = busy ? palette.danger : palette.accent;
         int end = busy
@@ -375,6 +411,58 @@ public class StatusPage extends Page {
         texts.addView(msg, params(MATCH, WRAP, 2, 0, 0, 0));
         row.addView(texts, new LinearLayout.LayoutParams(0, WRAP, 1f));
         return row;
+    }
+
+    private void syncTicker(boolean online, boolean busy) {
+        if (!busy && online && state.onlineDuration != null) {
+            if (!ticking || tickSeq != state.durationSeq) {
+                tickSeq = state.durationSeq;
+                tickBaseSeconds = parseDuration(state.onlineDuration);
+                tickBaseAt = SystemClock.elapsedRealtime();
+                if (!ticking) {
+                    ticking = true;
+                    ticker.postDelayed(tickRun, 1000L);
+                }
+            }
+            applyTick();
+        } else {
+            stopTicker();
+            tickSeq = -1;
+        }
+    }
+
+    private void stopTicker() {
+        if (ticking) {
+            ticking = false;
+            ticker.removeCallbacks(tickRun);
+        }
+    }
+
+    private void applyTick() {
+        if (!ticking) return;
+        long elapsed = Math.max(0L, (SystemClock.elapsedRealtime() - tickBaseAt) / 1000L);
+        String text = formatDuration(tickBaseSeconds + (int) elapsed);
+        durationText.setText(text);
+        durationValue.setText(text);
+    }
+
+    private static int parseDuration(String text) {
+        if (text == null) return 0;
+        String[] parts = text.split(":");
+        if (parts.length != 3) return 0;
+        try {
+            return Integer.parseInt(parts[0].trim()) * 3600
+                    + Integer.parseInt(parts[1].trim()) * 60
+                    + Integer.parseInt(parts[2].trim());
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    private static String formatDuration(int seconds) {
+        int s = Math.max(0, seconds);
+        return String.format(java.util.Locale.US, "%02d:%02d:%02d",
+                s / 3600, (s % 3600) / 60, s % 60);
     }
 
     private int dp(float value) {

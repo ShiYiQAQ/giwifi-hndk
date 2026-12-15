@@ -24,6 +24,7 @@ public class LogsPage extends Page {
 
     private TextView countPill;
     private LinearLayout listBox;
+    private LinearLayout listCard;
     private View emptyBox;
 
     public LogsPage(MainActivity host) {
@@ -60,6 +61,7 @@ public class LogsPage extends Page {
         LinearLayout card = Ui.card(host, palette);
         listBox = Ui.column(host);
         card.addView(listBox);
+        listCard = card;
         content.addView(card, params(MATCH, WRAP, 16, 0, 0, 0));
 
         refresh();
@@ -98,6 +100,8 @@ public class LogsPage extends Page {
         countPill.setText(state.logs.size() + " 条 · 仅存本机");
         boolean empty = state.logs.isEmpty();
         emptyBox.setVisibility(empty ? View.VISIBLE : View.GONE);
+        // 卡片本身也要一起隐藏，否则空列表会留下一个带内边距的空白圆角块。
+        listCard.setVisibility(empty ? View.GONE : View.VISIBLE);
         listBox.setVisibility(empty ? View.GONE : View.VISIBLE);
 
         listBox.removeAllViews();

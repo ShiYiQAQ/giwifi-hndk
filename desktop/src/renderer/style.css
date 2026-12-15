@@ -496,6 +496,11 @@ textarea {
   background: color-mix(in srgb, var(--card-alt) 80%, var(--text) 6%);
 }
 
+.btn-logout {
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 26%, var(--stroke));
+}
+
 .btn-tiny {
   height: 30px;
   padding: 0 12px;

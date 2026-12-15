@@ -59,6 +59,7 @@ function defaultSettings() {
     theme_mode: 'system',
     accent: 'blue',
     pure_black: false,
+    auto_start: true,
   };
 }
 
@@ -130,6 +131,7 @@ function normalizeSettings(raw) {
     theme_mode: str('theme_mode', base.theme_mode),
     accent: str('accent', base.accent),
     pure_black: bool('pure_black', base.pure_black),
+    auto_start: bool('auto_start', base.auto_start),
   };
 
   if (!['system', 'light', 'dark'].includes(settings.theme_mode)) {

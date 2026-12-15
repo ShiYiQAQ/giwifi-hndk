@@ -53,6 +53,9 @@ let ui = {
   stage: null,
   error: null,
   duration: null,
+  durationBase: null,
+  durationAt: 0,
+  loggingOut: false,
   stageText: '',
 };
 
@@ -65,6 +68,7 @@ const els = {
   ringSub: $('ringSub'),
   btnPrimary: $('btnPrimary'),
   btnRefresh: $('btnRefresh'),
+  btnLogout: $('btnLogout'),
 
   infoPortal: $('infoPortal'),
   infoAc: $('infoAc'),
@@ -88,6 +92,7 @@ const els = {
   themeSeg: $('themeSeg'),
   swRemember: $('swRemember'),
   swPureBlack: $('swPureBlack'),
+  swAutoStart: $('swAutoStart'),
 
   logList: $('logList'),
   logEmpty: $('logEmpty'),
@@ -127,6 +132,56 @@ media.addEventListener('change', () => {
   }
 });
 
+// ================= 在线时长计时 =================
+
+function pad2(n) {
+  return String(n).padStart(2, '0');
+}
+
+function parseDuration(text) {
+  const match = /^(\d+):(\d{2}):(\d{2})$/.exec(String(text || '').trim());
+  if (!match) return null;
+  return Number(match[1]) * 3600 + Number(match[2]) * 60 + Number(match[3]);
+}
+
+function formatDuration(totalSeconds) {
+  const seconds = Math.max(0, Math.floor(totalSeconds));
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  return pad2(h) + ':' + pad2(m) + ':' + pad2(s);
+}
+
+function startDurationClock(durationText) {
+  const parsed = parseDuration(durationText);
+  ui.durationBase = parsed == null ? 0 : parsed;
+  ui.durationAt = Date.now();
+  ui.duration = formatDuration(ui.durationBase);
+  return ui.duration;
+}
+
+function clearDurationClock() {
+  ui.duration = null;
+  ui.durationBase = null;
+  ui.durationAt = 0;
+}
+
+function currentDuration() {
+  if (ui.durationBase == null) return null;
+  const elapsed = (Date.now() - ui.durationAt) / 1000;
+  return formatDuration(ui.durationBase + elapsed);
+}
+
+/** 每秒推进「已在线」计时，只改文字，不整页重绘。 */
+function tickDuration() {
+  if (ui.phase !== 'online' || ui.durationBase == null) return;
+  const text = currentDuration();
+  ui.duration = text;
+  const sub = '已在线 ' + text;
+  if (els.ringSub.textContent !== sub) els.ringSub.textContent = sub;
+  if (els.infoDuration.textContent !== text) els.infoDuration.textContent = text;
+}
+
 // ================= 渲染：状态页 =================
 
 function deviceLabel() {
@@ -164,13 +219,15 @@ function renderStatus() {
       danger = true;
       break;
 
-    case 'online':
+    case 'online': {
       wrap.classList.add('is-online');
       icon = ICONS.check;
       title = '已在线';
-      sub = ui.duration ? '已在线 ' + ui.duration : '设备已通过认证';
+      const clock = currentDuration();
+      sub = clock ? '已在线 ' + clock : '设备已通过认证';
       primary = '重新认证';
       break;
+    }
 
     case 'offline':
       wrap.classList.add('is-offline');
@@ -204,6 +261,10 @@ function renderStatus() {
 
   const busy = ui.phase === 'working';
   els.btnRefresh.disabled = busy || ui.phase === 'checking';
+
+  const online = ui.phase === 'online';
+  els.btnLogout.hidden = !online;
+  els.btnLogout.disabled = busy || ui.phase === 'checking' || ui.loggingOut;
 }
 
 function renderInfo() {
@@ -219,10 +280,10 @@ function renderInfo() {
   els.ipHairline.hidden = !showIp;
   els.infoIp.textContent = ip || '—';
 
-  const showDuration = ui.phase === 'online' && !!ui.duration;
+  const showDuration = ui.phase === 'online' && ui.durationBase != null;
   els.durationRow.hidden = !showDuration;
   els.durationHairline.hidden = !showDuration;
-  els.infoDuration.textContent = ui.duration || '—';
+  els.infoDuration.textContent = (showDuration && currentDuration()) || '—';
 
   els.brandTag.textContent = deviceLabel();
 }
@@ -242,6 +303,7 @@ function renderSettings() {
 
   els.swRemember.setAttribute('aria-checked', s.remember ? 'true' : 'false');
   els.swPureBlack.setAttribute('aria-checked', s.pure_black ? 'true' : 'false');
+  els.swAutoStart.setAttribute('aria-checked', s.auto_start ? 'true' : 'false');
 
   // 设备类型芯片
   els.profileChips.innerHTML = '';
@@ -293,10 +355,6 @@ function renderSettings() {
 }
 
 // ================= 渲染：记录页 =================
-
-function pad2(n) {
-  return String(n).padStart(2, '0');
-}
 
 function formatTime(timestamp) {
   const date = new Date(timestamp);
@@ -426,21 +484,22 @@ async function doLogin() {
   if (!state.settings) return;
   ui.error = null;
   ui.stageText = '';
+  clearDurationClock();
   setPhase('working');
 
   const outcome = await api.login();
 
   if (outcome.kind === 'SUCCESS') {
-    ui.duration = outcome.duration || null;
+    startDurationClock(outcome.duration);
     setPhase('online');
     toast(outcome.message || '认证成功');
   } else if (outcome.kind === 'CANCELLED') {
-    ui.duration = null;
+    clearDurationClock();
     setPhase('offline');
     toast('已停止认证');
   } else {
     ui.error = outcome.message;
-    ui.duration = null;
+    clearDurationClock();
     setPhase('error');
     toast(outcome.message || '认证失败', 'error');
   }
@@ -451,18 +510,39 @@ async function doLogin() {
 }
 
 async function doCheck() {
-  ui.duration = null;
+  clearDurationClock();
   setPhase('checking');
   const result = await api.checkOnline();
 
   if (result.status === 'ONLINE') {
-    ui.duration = result.duration || null;
+    startDurationClock(result.duration);
     setPhase('online');
   } else if (result.status === 'OFFLINE') {
     setPhase('offline');
   } else {
     ui.error = result.message || '无法连接认证门户，请确认已连接校园网 WiFi';
     setPhase('error');
+  }
+}
+
+async function doLogout() {
+  if (ui.loggingOut || ui.phase !== 'online') return;
+  ui.loggingOut = true;
+  renderStatus();
+
+  const result = await api.logout();
+  ui.loggingOut = false;
+
+  if (result && result.ok) {
+    clearDurationClock();
+    setPhase('offline');
+    toast('已下线，可随时重新认证');
+    const fresh = await api.getState();
+    state.logs = fresh.logs;
+    renderLogs();
+  } else {
+    renderStatus();
+    toast((result && result.message) || '下线失败，请稍后重试', 'error');
   }
 }
 
@@ -529,6 +609,20 @@ function bindSettings() {
     persist({ pure_black: next });
   });
 
+  els.swAutoStart.addEventListener('click', () => {
+    const next = !state.settings.auto_start;
+    state.settings.auto_start = next;
+    els.swAutoStart.setAttribute('aria-checked', next ? 'true' : 'false');
+    persist({ auto_start: next });
+    if (!next) {
+      toast('已关闭开机自启动');
+    } else if (state.autoStartSupported === false) {
+      toast('已开启（打包后的 exe 生效）');
+    } else {
+      toast('已开启开机自启动');
+    }
+  });
+
   for (const button of els.themeSeg.querySelectorAll('button')) {
     button.addEventListener('click', () => {
       const mode = button.dataset.themeMode;
@@ -572,8 +666,13 @@ function bindEvents() {
   });
 
   els.btnRefresh.addEventListener('click', () => {
-    if (ui.phase === 'working' || ui.phase === 'checking') return;
+    if (ui.phase === 'working' || ui.phase === 'checking' || ui.loggingOut) return;
     doCheck();
+  });
+
+  els.btnLogout.addEventListener('click', () => {
+    if (ui.phase !== 'online' || ui.loggingOut) return;
+    doLogout();
   });
 
   els.sheetYes.addEventListener('click', () => closeSheet(true));
@@ -588,7 +687,7 @@ function bindEvents() {
       return;
     }
     if (event.key === 'Enter' && ui.page === 'status' && !sheetOpen) {
-      if (ui.phase !== 'working') doLogin();
+      if (ui.phase !== 'working' && !ui.loggingOut) doLogin();
     }
   });
 
@@ -616,6 +715,9 @@ async function boot() {
   renderLogs();
   bindSettings();
   bindEvents();
+
+  // 「已在线」计时每秒刷新
+  setInterval(tickDuration, 1000);
 
   // 首屏直接检测一次在线状态
   await doCheck();

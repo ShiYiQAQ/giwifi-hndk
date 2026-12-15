@@ -32,6 +32,37 @@ if (!app.requestSingleInstanceLock()) {
 
 app.setAppUserModelId('com.lnnu.giwifi.desktop');
 
+// ================= 开机自启动 =================
+
+/** 开机自启动指向的 exe：便携版取原始 exe，而不是运行时临时解压副本。 */
+function autoLaunchPath() {
+  if (process.platform !== 'win32') return null;
+  const portable = process.env.PORTABLE_EXECUTABLE_FILE;
+  if (portable && fs.existsSync(portable)) return portable;
+  if (app.isPackaged) return process.execPath;
+  return null;
+}
+
+/** 让 Windows 开机自启动（HKCU Run）与设置保持一致；开发态不改注册表。 */
+function syncAutoLaunch(enabled) {
+  const target = autoLaunchPath();
+  if (!target) return { ok: false, supported: false };
+  try {
+    app.setLoginItemSettings({
+      openAtLogin: !!enabled,
+      path: target,
+      args: ['--autostart'],
+    });
+    return { ok: true, supported: true };
+  } catch (error) {
+    return {
+      ok: false,
+      supported: true,
+      message: String(error && error.message ? error.message : error),
+    };
+  }
+}
+
 // ================= 窗口 =================
 
 function overlayColors(dark) {
@@ -115,6 +146,7 @@ const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 async function captureShots(dir) {
   const shots = [
     ['desktop-status', "setPage('status'); setPhase('offline'); document.documentElement.dataset.theme='light'"],
+    ['desktop-status-online', "setPage('status'); clearDurationClock(); startDurationClock('00:01:05'); setPhase('online'); document.documentElement.dataset.theme='light'"],
     ['desktop-status-error', "setPage('status'); setPhase('error'); document.documentElement.dataset.theme='light'"],
     ['desktop-status-dark', "setPage('status'); setPhase('offline'); document.documentElement.dataset.theme='dark'"],
     ['desktop-settings', "setPage('settings'); document.documentElement.dataset.theme='light'"],
@@ -161,6 +193,7 @@ function stateSnapshot() {
     },
     portalBase: store.portalBase(settings),
     wlanUserIp: store.wlanUserIp(settings),
+    autoStartSupported: !!autoLaunchPath(),
     version: app.getVersion(),
   };
 }
@@ -177,6 +210,7 @@ const SETTING_KEYS = [
   'theme_mode',
   'accent',
   'pure_black',
+  'auto_start',
 ];
 
 function saveSettings(partial) {
@@ -188,6 +222,12 @@ function saveSettings(partial) {
     }
   }
   settings = dataStore.saveSettings(settings);
+  if (partial && typeof partial === 'object' && Object.prototype.hasOwnProperty.call(partial, 'auto_start')) {
+    const result = syncAutoLaunch(settings.auto_start);
+    if (!result.ok && result.supported && win && !win.isDestroyed()) {
+      win.webContents.send('app:error', '开机自启动设置失败：' + (result.message || '未知错误'));
+    }
+  }
   return stateSnapshot();
 }
 
@@ -262,7 +302,7 @@ function registerIpc() {
         username,
         password,
         store.userAgent(settings),
-        '0',
+        '2',
         {
           confirmRebind: async (info) => {
             send('REBINDING');
@@ -274,6 +314,19 @@ function registerIpc() {
         },
         send
       );
+
+      // 刚认证成功时门户可能还没写入计时起点，短暂补查，保证界面立刻能显示在线时长
+      if (outcome.kind === 'SUCCESS' && !outcome.duration) {
+        for (let i = 0; i < 5; i++) {
+          await sleep(500);
+          const duration = await service.onlineDuration(store.userAgent(settings));
+          if (duration) {
+            outcome.duration = duration;
+            outcome.message = '认证成功，当前在线时长 ' + duration;
+            break;
+          }
+        }
+      }
 
       send('DONE');
       pushLog(outcome.kind === 'SUCCESS', outcome.message, deviceLabel());
@@ -296,6 +349,30 @@ function registerIpc() {
     if (auth) auth.cancel();
     resolveConfirm(false);
     return true;
+  });
+
+  ipcMain.handle('auth:logout', async () => {
+    if (auth && !auth.isCancelled()) {
+      return { ok: false, message: '认证进行中，暂时无法下线' };
+    }
+    const service = new AuthService(
+      store.portalBase(settings),
+      (settings.wlan_ac_name || '').trim(),
+      store.wlanUserIp(settings)
+    );
+    auth = service;
+    try {
+      const ok = await service.logout(store.userAgent(settings));
+      if (ok) {
+        pushLog(true, '已手动下线', deviceLabel());
+        return { ok: true };
+      }
+      return { ok: false, message: '下线失败：门户未返回注销成功，可稍后重试或到门户网页手动下线' };
+    } catch (error) {
+      return { ok: false, message: userFacingMessage(error) };
+    } finally {
+      if (auth === service) auth = null;
+    }
   });
 
   ipcMain.handle('auth:check', async () => {
@@ -347,6 +424,7 @@ app.whenReady().then(() => {
   dataStore = new store.Store(userData);
   settings = dataStore.loadSettings();
   logs = dataStore.loadLogs();
+  syncAutoLaunch(settings.auto_start);
 
   registerIpc();
   createWindow();
