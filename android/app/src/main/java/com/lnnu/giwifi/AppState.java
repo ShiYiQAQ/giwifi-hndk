@@ -66,6 +66,8 @@ public final class AppState {
     public boolean busy;
     public boolean checking;
     public boolean cancelling;
+    /** 正在注销当前在线设备（下线）。 */
+    public boolean loggingOut;
     public OnlineStatus onlineStatus;
     public String onlineDuration;
     /** 每次同步到新的在线时长自增，供视图重置本地秒表基线。 */
@@ -132,7 +134,7 @@ public final class AppState {
     }
 
     public void login() {
-        if (busy) return;
+        if (busy || loggingOut) return;
         final Settings s = settings;
         if (s.username.trim().isEmpty()) {
             success = false;
@@ -216,7 +218,7 @@ public final class AppState {
     }
 
     public void checkOnline() {
-        if (checking || busy) return;
+        if (checking || busy || loggingOut) return;
         final Settings s = settings;
         final String ua = s.userAgent();
         checking = true;
@@ -250,6 +252,49 @@ public final class AppState {
                 onlineDuration = finalDuration;
                 durationSeq++;
                 success = finalStatus == OnlineStatus.ONLINE;
+                message = finalText;
+                notifyListeners();
+            });
+        });
+    }
+
+    /** 主动注销当前在线设备。下线成功后本机立即断网，需要重新认证。 */
+    public void logout() {
+        if (busy || checking || loggingOut) return;
+        final Settings s = settings;
+        final String ua = s.userAgent();
+        loggingOut = true;
+        message = null;
+        success = false;
+        notifyListeners();
+
+        final String deviceLabel = s.profile().label;
+        executor.execute(() -> {
+            AuthService service = new AuthService(s.portalBase(), s.wlanAcName, s.wlanUserIp());
+            boolean ok = false;
+            String text;
+            try {
+                ok = service.logout(ua);
+                text = ok ? "已下线，本机已断开校园网认证会话" : "下线失败：门户未确认，请稍后重试";
+            } catch (AuthCancelledException e) {
+                text = "下线已取消";
+            } catch (Throwable t) {
+                text = PortalException.userFacingMessage(t);
+            }
+            final boolean finalOk = ok;
+            final String finalText = text;
+            LogEntry entry = new LogEntry(System.currentTimeMillis(), deviceLabel, finalOk, finalText);
+            store.appendLog(entry);
+            main.post(() -> {
+                loggingOut = false;
+                logs.add(0, entry);
+                while (logs.size() > 50) logs.remove(logs.size() - 1);
+                if (finalOk) {
+                    onlineStatus = OnlineStatus.OFFLINE;
+                    onlineDuration = null;
+                    durationSeq++;
+                }
+                success = finalOk;
                 message = finalText;
                 notifyListeners();
             });

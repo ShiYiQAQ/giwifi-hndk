@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 
 /// 打开「设置」时即时生效的印象；所有值都持久化在 UserDefaults。
 struct Settings: Equatable {
@@ -10,6 +11,13 @@ struct Settings: Equatable {
     /// 仅用于升级迁移识别，不再作为默认值。
     static let legacyServers: Set<String> = ["http://100.100.9.2"]
     static let legacyWlanAcs: Set<String> = ["GiWiFi_lnsfHG"]
+    /// 旧版本全平台默认 "pc"；iOS 端按设备形态自动识别为 iPhone / iPad。
+    static let legacyProfileId = "pc"
+
+    /// 当前设备形态对应的默认设备预设。
+    static var platformDefaultProfileId: String {
+        UIDevice.current.userInterfaceIdiom == .pad ? "ipad" : "iphone"
+    }
 
     enum Theme: String, CaseIterable {
         case system, light, dark
@@ -26,7 +34,7 @@ struct Settings: Equatable {
     var password = ""
     var serverUrl = Settings.defaultServer
     var wlanAcName = Settings.defaultWlanAc
-    var profileId = "pc"
+    var profileId = Settings.platformDefaultProfileId
     var customUa = ""
     var remember = true
     var themeMode: Theme = .system

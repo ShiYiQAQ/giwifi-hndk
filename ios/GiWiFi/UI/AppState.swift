@@ -21,6 +21,8 @@ final class AppState: ObservableObject, ConfirmHandler {
 
     @Published private(set) var busy = false
     @Published private(set) var cancelling = false
+    /// 正在注销当前在线设备（下线）。
+    @Published private(set) var loggingOut = false
     @Published private(set) var stage: LoginStage = .preparing
     @Published private(set) var outcome: LoginOutcome?
     @Published private(set) var bannerMessage: String?
@@ -59,7 +61,7 @@ final class AppState: ObservableObject, ConfirmHandler {
     var userAgent: String { settings.userAgent }
 
     var canLogin: Bool {
-        !busy && !settings.username.trimmingCharacters(in: .whitespaces).isEmpty
+        !busy && !loggingOut && !settings.username.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     var progressMessage: String? {
@@ -70,7 +72,7 @@ final class AppState: ObservableObject, ConfirmHandler {
     // MARK: - 认证
 
     func login() {
-        guard !busy else { return }
+        guard !busy, !loggingOut else { return }
         let s = settings
         if s.username.trimmingCharacters(in: .whitespaces).isEmpty {
             bannerSuccess = false
@@ -168,6 +170,7 @@ final class AppState: ObservableObject, ConfirmHandler {
 
     /// 主动检测当前设备在线状态。
     func checkOnline() async {
+        guard !busy, !loggingOut else { return }
         let s = settings
         let service = AuthService(baseUrl: s.portalBase, wlanAcName: s.wlanAcName,
                                   wlanUserIp: s.wlanUserIp)
@@ -201,6 +204,32 @@ final class AppState: ObservableObject, ConfirmHandler {
     private static func formatDuration(_ total: Int) -> String {
         let s = max(0, total)
         return String(format: "%02d:%02d:%02d", s / 3600, (s % 3600) / 60, s % 60)
+    }
+
+    /// 主动注销当前在线设备。下线成功后本机立即断网，需要重新认证。
+    func logout() async {
+        guard !busy, !loggingOut else { return }
+        let s = settings
+        loggingOut = true
+        bannerMessage = nil
+        bannerSuccess = false
+        let service = AuthService(baseUrl: s.portalBase, wlanAcName: s.wlanAcName,
+                                  wlanUserIp: s.wlanUserIp)
+        let ok = await service.logout(userAgent: s.userAgent)
+        loggingOut = false
+        let text = ok ? "已下线，本机已断开校园网认证会话" : "下线失败：门户未确认，请稍后重试"
+        let entry = LogEntry(time: Date().timeIntervalSince1970 * 1000,
+                             device: s.profile.label, success: ok, message: text)
+        logs.insert(entry, at: 0)
+        if logs.count > 50 { logs.removeLast(logs.count - 50) }
+        store.saveLogs(logs)
+        if ok {
+            onlineStatus = .offline
+            onlineDuration = nil
+            onlineDurationSyncedAt = nil
+        }
+        bannerMessage = text
+        bannerSuccess = ok
     }
 
     func clearLogs() {

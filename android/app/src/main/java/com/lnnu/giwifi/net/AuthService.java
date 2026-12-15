@@ -211,6 +211,11 @@ public final class AuthService {
         return session().fetchOnlineDuration(userAgent);
     }
 
+    /** 注销当前在线设备；返回 true 表示门户确认下线（status=1）。 */
+    public boolean logout(String userAgent) throws AuthCancelledException {
+        return session().logout(userAgent);
+    }
+
     private static void report(StageListener listener, LoginStage stage) {
         if (listener == null) return;
         try {

@@ -16,6 +16,10 @@ public final class Settings {
     public static final String DEFAULT_WLAN_AC = "GiWiFi_HNDK";
     public static final String DEFAULT_WLAN_USER_IP = "172.17.32.239";
 
+    /** 旧版本全平台默认 "pc"；安卓端按设备形态自动选手机或平板。 */
+    public static final String LEGACY_PROFILE_ID = "pc";
+    public static final String DEFAULT_PROFILE_ID = "android_phone";
+
     /** 仅供升级迁移识别，不再作为默认值。 */
     private static final String LEGACY_SERVER = "http://100.100.9.2";
     private static final String LEGACY_WLAN_AC = "GiWiFi_lnsfHG";
@@ -28,7 +32,7 @@ public final class Settings {
     public String password = "";
     public String serverUrl = DEFAULT_SERVER;
     public String wlanAcName = DEFAULT_WLAN_AC;
-    public String profileId = "pc";
+    public String profileId = DEFAULT_PROFILE_ID;
     public String customUa = "";
     public boolean remember = true;
     public String themeMode = THEME_SYSTEM;
@@ -124,7 +128,8 @@ public final class Settings {
         s.password = str(o, "password", "");
         s.serverUrl = str(o, "server_url", DEFAULT_SERVER);
         s.wlanAcName = str(o, "wlan_ac_name", DEFAULT_WLAN_AC);
-        s.profileId = str(o, "profile_id", "pc");
+        s.profileId = str(o, "profile_id", DEFAULT_PROFILE_ID);
+        if (s.profileId.trim().isEmpty()) s.profileId = DEFAULT_PROFILE_ID;
         s.customUa = str(o, "custom_ua", "");
         s.remember = o.optBoolean("remember", true);
         String theme = str(o, "theme_mode", THEME_SYSTEM);

@@ -35,8 +35,9 @@ env:
 
 jobs:
   build:
-    # iOS 编译必须有 macOS runner，自带 Xcode
-    runs-on: macos-15
+    # iOS 编译必须有 macOS runner，自带 Xcode。
+    # macos-26 自带 Xcode 26 / iOS 26 SDK，才能编译液态玻璃（Liquid Glass）代码路径。
+    runs-on: macos-26
     timeout-minutes: 30
 
     steps:
@@ -46,8 +47,10 @@ jobs:
       - name: 选择 Xcode 并打印环境
         run: |
           set -euo pipefail
-          if [ -d /Applications/Xcode.app ]; then
-            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          # 优先选版本号最高的 Xcode（如 Xcode_26.x），确保用得上 iOS 26 SDK
+          BEST="$(ls -d /Applications/Xcode*.app 2>/dev/null | sort -V | tail -1 || true)"
+          if [ -n "$BEST" ] && [ -d "$BEST" ]; then
+            sudo xcode-select -s "$BEST/Contents/Developer"
           fi
           xcodebuild -version
           echo "iOS SDK: $(xcrun --sdk iphoneos --show-sdk-version)"

@@ -8,11 +8,13 @@ struct StatusView: View {
 
     /// 每秒推进一次，让在线时长像秒表一样跳动。
     @State private var now = Date()
+    @State private var confirmLogout = false
     private let clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
     private var online: Bool { state.onlineStatus == .online }
     private var tone: Color {
         if state.busy { return palette.accent }
+        if state.loggingOut { return palette.danger }
         switch state.onlineStatus {
         case .online: return palette.success
         case .offline: return palette.textDim
@@ -22,6 +24,7 @@ struct StatusView: View {
 
     private var statusLabel: String {
         if state.cancelling { return "正在停止" }
+        if state.loggingOut { return "正在下线" }
         if state.busy { return "认证中" }
         switch state.onlineStatus {
         case .online: return "已在线"
@@ -41,7 +44,8 @@ struct StatusView: View {
                     VStack(spacing: 16) {
                         StatusRing(palette: palette, tone: tone,
                                    busy: state.busy, online: online,
-                                   label: statusLabel, duration: state.liveDuration(at: now))
+                                   label: statusLabel,
+                                   duration: state.loggingOut ? nil : state.liveDuration(at: now))
 
                         HStack(spacing: 8) {
                             Circle()
@@ -105,8 +109,38 @@ struct StatusView: View {
                             Text("检测在线状态")
                         }
                     }
-                    .buttonStyle(SecondaryButtonStyle(palette: palette, enabled: !state.busy))
-                    .disabled(state.busy)
+                    .buttonStyle(SecondaryButtonStyle(palette: palette, enabled: !state.busy && !state.loggingOut))
+                    .disabled(state.busy || state.loggingOut)
+
+                    if online || state.loggingOut {
+                        Button(role: .destructive) {
+                            confirmLogout = true
+                        } label: {
+                            HStack(spacing: 6) {
+                                if state.loggingOut {
+                                    ProgressView()
+                                        .controlSize(.mini)
+                                        .tint(palette.danger)
+                                } else {
+                                    Image(systemName: "power")
+                                        .font(.system(size: 11.5, weight: .semibold))
+                                }
+                                Text(state.loggingOut ? "正在下线…" : "下线")
+                            }
+                        }
+                        .buttonStyle(DangerOutlineButtonStyle(palette: palette,
+                                                              enabled: !state.loggingOut && !state.busy))
+                        .disabled(state.loggingOut || state.busy)
+                        .confirmationDialog("下线当前设备？", isPresented: $confirmLogout,
+                                            titleVisibility: .visible) {
+                            Button("确认下线", role: .destructive) {
+                                Task { await state.logout() }
+                            }
+                            Button("取消", role: .cancel) {}
+                        } message: {
+                            Text("下线后本机将立即断网，需要重新认证才能恢复上网。")
+                        }
+                    }
                 }
                 .padding(.horizontal, 16)
 

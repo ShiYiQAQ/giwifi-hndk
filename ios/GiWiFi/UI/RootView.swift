@@ -82,7 +82,7 @@ struct RootView: View {
         }
     }
 
-    private var bottomBar: some View {
+    private var tabItems: some View {
         HStack(spacing: 0) {
             ForEach(Tab.allCases, id: \.rawValue) { item in
                 let active = tab == item
@@ -105,13 +105,45 @@ struct RootView: View {
                 .buttonStyle(.plain)
             }
         }
-        .background(alignment: .top) {
-            palette.navBg
-                .overlay(alignment: .top) {
-                    Rectangle()
-                        .fill(palette.stroke)
-                        .frame(height: 0.5)
-                }
-        }
     }
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        #if compiler(>=6.2)
+        // iOS 26 起系统提供液态玻璃材质；低版本和旧工具链回退到原来的实色底栏。
+        if #available(iOS 26.0, *) {
+            liquidGlassBar
+        } else {
+            legacyBar
+        }
+        #else
+        legacyBar
+        #endif
+    }
+
+    private var legacyBar: some View {
+        tabItems
+            .background(alignment: .top) {
+                palette.navBg
+                    .overlay(alignment: .top) {
+                        Rectangle()
+                            .fill(palette.stroke)
+                            .frame(height: 0.5)
+                    }
+            }
+    }
+
+    #if compiler(>=6.2)
+    /// 液态玻璃底栏：悬浮胶囊 + 系统玻璃材质（可交互，按压有折射高光）。
+    @available(iOS 26.0, *)
+    private var liquidGlassBar: some View {
+        tabItems
+            .padding(.horizontal, 4)
+            .padding(.vertical, 1)
+            .glassEffect(.regular.interactive(), in: Capsule())
+            .padding(.horizontal, 14)
+            .padding(.top, 2)
+            .padding(.bottom, 4)
+    }
+    #endif
 }

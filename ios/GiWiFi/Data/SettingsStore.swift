@@ -24,7 +24,13 @@ struct SettingsStore {
         s.password = defaults.string(forKey: Key.password) ?? ""
         s.serverUrl = defaults.string(forKey: Key.server) ?? Settings.defaultServer
         s.wlanAcName = defaults.string(forKey: Key.wlanAc) ?? Settings.defaultWlanAc
-        s.profileId = defaults.string(forKey: Key.profile) ?? "pc"
+        let storedProfile = defaults.string(forKey: Key.profile)?.trimmingCharacters(in: .whitespaces) ?? ""
+        // 旧版本全平台默认 "pc"：iOS 端按当前设备自动识别为 iPhone / iPad。
+        if storedProfile.isEmpty || storedProfile == Settings.legacyProfileId {
+            s.profileId = Settings.platformDefaultProfileId
+        } else {
+            s.profileId = storedProfile
+        }
         s.customUa = defaults.string(forKey: Key.customUa) ?? ""
         s.remember = defaults.object(forKey: Key.remember) as? Bool ?? true
         s.themeMode = Settings.Theme(rawValue: defaults.string(forKey: Key.theme) ?? "system") ?? .system

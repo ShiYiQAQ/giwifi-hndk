@@ -17,7 +17,7 @@ android {
         applicationId 'com.lnnu.giwifi'
         minSdk 24
         targetSdk 34
-        versionCode 10
+        versionCode 11
         versionName '1.0.0'
         resourceConfigurations += ['zh', 'en']
     }

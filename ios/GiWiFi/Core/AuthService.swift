@@ -159,4 +159,9 @@ final class AuthService {
     func fetchOnlineDuration(userAgent: String) async -> String? {
         try? await portal.fetchOnlineDuration(userAgent: userAgent)
     }
+
+    /// 注销当前在线设备；返回 true 表示门户确认下线（status=1）。
+    func logout(userAgent: String) async -> Bool {
+        await portal.logout(userAgent: userAgent)
+    }
 }

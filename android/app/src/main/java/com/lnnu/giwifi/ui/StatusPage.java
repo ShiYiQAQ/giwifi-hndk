@@ -40,6 +40,9 @@ public class StatusPage extends Page {
     private LinearLayout checkButton;
     private Glyph checkIcon;
     private TextView checkLabel;
+    private LinearLayout logoutButton;
+    private Glyph logoutIcon;
+    private TextView logoutLabel;
     private LinearLayout banner;
     private Glyph bannerIcon;
     private TextView bannerText;
@@ -185,6 +188,9 @@ public class StatusPage extends Page {
         });
         hero.addView(primary, params(MATCH, dp(54), 18, 0, 0, 0));
 
+        LinearLayout actions = Ui.row(host);
+        actions.setGravity(Gravity.CENTER_VERTICAL);
+
         checkButton = Ui.row(host);
         checkButton.setGravity(Gravity.CENTER);
         checkIcon = Glyph.of(host, Glyph.REFRESH, palette.textDim, 14);
@@ -194,7 +200,27 @@ public class StatusPage extends Page {
         checkLabelParams.leftMargin = dp(7);
         checkButton.addView(checkLabel, checkLabelParams);
         checkButton.setOnClickListener(v -> state.checkOnline());
-        hero.addView(checkButton, params(MATCH, dp(46), 10, 0, 0, 0));
+        actions.addView(checkButton, new LinearLayout.LayoutParams(0, dp(46), 1f));
+
+        logoutButton = Ui.row(host);
+        logoutButton.setGravity(Gravity.CENTER);
+        logoutButton.setVisibility(View.GONE);
+        logoutIcon = Glyph.of(host, Glyph.POWER, palette.danger, 14);
+        logoutButton.addView(logoutIcon);
+        logoutLabel = Ui.text(host, "下线", 13.5f, palette.danger, Ui.W_MEDIUM);
+        LinearLayout.LayoutParams logoutLabelParams = new LinearLayout.LayoutParams(WRAP, WRAP);
+        logoutLabelParams.leftMargin = dp(7);
+        logoutButton.addView(logoutLabel, logoutLabelParams);
+        logoutButton.setOnClickListener(v -> {
+            if (state.busy || state.loggingOut) return;
+            host.confirmAsync("下线当前设备", "下线后本机将立即断网，需要重新认证才能恢复上网。",
+                    "确认下线", true, () -> state.logout());
+        });
+        LinearLayout.LayoutParams logoutParams = new LinearLayout.LayoutParams(0, dp(46), 1f);
+        logoutParams.leftMargin = dp(10);
+        actions.addView(logoutButton, logoutParams);
+
+        hero.addView(actions, params(MATCH, WRAP, 10, 0, 0, 0));
 
         return hero;
     }
@@ -266,6 +292,7 @@ public class StatusPage extends Page {
     public void refresh() {
         Settings settings = state.settings;
         boolean busy = state.busy;
+        boolean loggingOut = state.loggingOut;
         OnlineStatus status = state.onlineStatus;
         boolean online = status == OnlineStatus.ONLINE || (status == null && state.success);
 
@@ -274,6 +301,9 @@ public class StatusPage extends Page {
         if (busy) {
             label = "认证中";
             tone = palette.accent;
+        } else if (loggingOut) {
+            label = "正在下线";
+            tone = palette.danger;
         } else if (online) {
             label = "已在线";
             tone = palette.success;
@@ -292,7 +322,7 @@ public class StatusPage extends Page {
         statusLabel.setText(label);
         statusLabel.setTextColor(tone == palette.textDim ? palette.text : tone);
         // 时长只在真正有数据时出现：待检测/未认证时显示 "--:--:--" 只是噪声
-        boolean showDuration = busy || (online && state.onlineDuration != null);
+        boolean showDuration = busy || (online && !loggingOut && state.onlineDuration != null);
         durationText.setVisibility(showDuration ? View.VISIBLE : View.GONE);
         if (busy) {
             durationText.setText("正在进行…");
@@ -301,12 +331,14 @@ public class StatusPage extends Page {
         } else {
             durationText.setText("");
         }
-        captionText.setText(online ? "当前在线时长" : (busy ? "认证进行中" : "尚未认证"));
+        captionText.setText(online
+                ? (loggingOut ? "正在注销在线会话" : "当前在线时长")
+                : (busy ? "认证进行中" : "尚未认证"));
 
         ring.configure(alpha(palette.text, 0.08f), tone,
                 ColorUtils.blendARGB(tone, Color.WHITE, palette.dark ? 0.45f : 0.3f),
                 alpha(tone, 0.03f), 12);
-        ring.setSpinning(busy);
+        ring.setSpinning(busy || loggingOut);
         ring.setProgress(online ? 1f : 0f, true);
 
         accountText.setText(settings.username.isEmpty() ? "未填写账号" : settings.username);
@@ -321,7 +353,7 @@ public class StatusPage extends Page {
             ipValue.setText(userIp);
         }
         durationValue.setText(state.onlineDuration == null ? "--:--:--" : state.onlineDuration);
-        syncTicker(online, busy);
+        syncTicker(online, busy || loggingOut);
 
         int start = busy ? palette.danger : palette.accent;
         int end = busy
@@ -330,12 +362,13 @@ public class StatusPage extends Page {
         int fg = busy ? Color.WHITE : palette.onAccent;
         primary.setBackground(Ui.ripple(Ui.gradient(host, 27, start, end),
                 Ui.round(host, Color.WHITE, 27), alpha(fg, 0.22f)));
-        primaryIcon.setGlyph(busy ? Glyph.CLOSE : Glyph.POWER);
+        primaryIcon.setGlyph(busy || loggingOut ? Glyph.CLOSE : Glyph.POWER);
         primaryIcon.setColor(fg);
-        primaryLabel.setText(busy ? "停止认证" : "一键认证");
+        primaryLabel.setText(busy ? "停止认证" : (loggingOut ? "正在下线…" : "一键认证"));
         primaryLabel.setTextColor(fg);
+        primary.setAlpha(loggingOut ? 0.55f : 1f);
 
-        boolean checkDisabled = busy || state.checking;
+        boolean checkDisabled = busy || loggingOut || state.checking;
         checkButton.setEnabled(!checkDisabled);
         checkButton.setAlpha(checkDisabled ? 0.45f : 1f);
         checkButton.setBackground(state.checking
@@ -345,6 +378,21 @@ public class StatusPage extends Page {
         checkIcon.setColor(state.checking ? palette.accent : palette.textDim);
         checkLabel.setText(state.checking ? "正在检测…" : "检查状态");
         checkLabel.setTextColor(state.checking ? palette.accent : palette.text);
+
+        // 下线按钮仅在在线且不在认证过程中出现；注销中点按无效并给出进度文案。
+        boolean showLogout = online && !busy;
+        logoutButton.setVisibility(showLogout ? View.VISIBLE : View.GONE);
+        if (showLogout) {
+            logoutButton.setEnabled(!loggingOut);
+            logoutButton.setAlpha(loggingOut ? 0.6f : 1f);
+            logoutButton.setBackground(Ui.ripple(
+                    Ui.roundStroke(host, alpha(palette.danger, 0.08f), 23,
+                            alpha(palette.danger, 0.32f), 1),
+                    Ui.round(host, Color.WHITE, 23), alpha(palette.danger, 0.10f)));
+            logoutIcon.setColor(palette.danger);
+            logoutLabel.setText(loggingOut ? "正在下线…" : "下线");
+            logoutLabel.setTextColor(palette.danger);
+        }
 
         String message = state.displayMessage();
         if (message == null || message.isEmpty()) {

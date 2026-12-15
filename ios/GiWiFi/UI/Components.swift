@@ -147,6 +147,30 @@ struct SecondaryButtonStyle: ButtonStyle {
     }
 }
 
+/// 危险次操作按钮：红色描边，用于下线等会立刻断网的动作。
+struct DangerOutlineButtonStyle: ButtonStyle {
+    let palette: Palette
+    var enabled = true
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 14, weight: .medium))
+            .foregroundStyle(palette.danger)
+            .frame(maxWidth: .infinity)
+            .frame(height: 46)
+            .background(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .fill(palette.danger.opacity(0.08))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 15, style: .continuous)
+                    .strokeBorder(palette.danger.opacity(0.32), lineWidth: 1)
+            )
+            .opacity(enabled ? 1 : 0.55)
+            .scaleEffect(configuration.isPressed ? 0.98 : 1)
+    }
+}
+
 /// 设置里的可点行。
 struct ChevronRow: View {
     let palette: Palette

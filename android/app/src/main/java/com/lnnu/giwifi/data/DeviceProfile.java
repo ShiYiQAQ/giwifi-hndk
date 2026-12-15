@@ -30,6 +30,10 @@ public final class DeviceProfile {
             + "AppleWebKit/537.36 (KHTML, like Gecko) "
             + "Chrome/126.0.0.0 Mobile Safari/537.36";
 
+    private static final String UA_ANDROID_PAD = "Mozilla/5.0 (Linux; Android 14; SM-X710) "
+            + "AppleWebKit/537.36 (KHTML, like Gecko) "
+            + "Chrome/126.0.0.0 Safari/537.36";
+
     private static final String UA_IPHONE = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) "
             + "AppleWebKit/605.1.15 (KHTML, like Gecko) "
             + "Version/17.5 Mobile/15E148 Safari/604.1";
@@ -44,6 +48,7 @@ public final class DeviceProfile {
         List<DeviceProfile> list = new ArrayList<>();
         list.add(new DeviceProfile("pc", "电脑", UA_PC));
         list.add(new DeviceProfile("android_phone", "安卓手机", UA_ANDROID));
+        list.add(new DeviceProfile("android_pad", "安卓平板", UA_ANDROID_PAD));
         list.add(new DeviceProfile("iphone", "iPhone", UA_IPHONE));
         list.add(new DeviceProfile("ipad", "iPad", UA_IPAD));
         list.add(new DeviceProfile("custom", "自定义", ""));

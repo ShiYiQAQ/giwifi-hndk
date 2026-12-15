@@ -26,10 +26,13 @@ public final class SettingsStore {
     private static final int MAX_LOG_ENTRIES = 50;
 
     private final Object lock = new Object();
+    private final Context context;
     private final File file;
     private JSONObject cache;
 
     public SettingsStore(Context context) {
+        Context app = context.getApplicationContext();
+        this.context = app == null ? context : app;
         File dir = new File(context.getFilesDir(), "giwifi");
         //noinspection ResultOfMethodCallIgnored
         dir.mkdirs();
@@ -37,7 +40,15 @@ public final class SettingsStore {
     }
 
     public Settings load() {
-        return Settings.fromJson(readAllLocked());
+        JSONObject raw = readAllLocked();
+        Settings s = Settings.fromJson(raw);
+        String stored = raw.optString("profile_id", "").trim();
+        // 旧版本全平台默认 "pc"：安卓端按当前设备自动识别为手机 / 平板。
+        if (stored.isEmpty() || Settings.LEGACY_PROFILE_ID.equals(stored)) {
+            boolean tablet = context.getResources().getConfiguration().smallestScreenWidthDp >= 600;
+            s.profileId = tablet ? "android_pad" : "android_phone";
+        }
+        return s;
     }
 
     public void save(Settings settings) {
