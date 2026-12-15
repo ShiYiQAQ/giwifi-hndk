@@ -3,6 +3,8 @@
 [![Build iOS IPA](https://github.com/ShiYiQAQ/giwifi-hndk/actions/workflows/ios-ipa.yml/badge.svg?branch=main)](https://github.com/ShiYiQAQ/giwifi-hndk/actions/workflows/ios-ipa.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
+> **GitHub**：https://github.com/ShiYiQAQ/giwifi-hndk ｜ **Gitee（国内镜像）**：https://gitee.com/shiyi520awa/giwifi-hndk
+
 把原 Flutter 版 GiWiFi 认证客户端重写为三端原生实现：**Android（Java + Material 3）**、**iOS（SwiftUI，iOS 17+）**、**Windows（Electron 33）**。三端使用同一套认证协议逻辑，界面各自按平台习惯重做，手机 / 平板 / 桌面窗口均做了宽度适配。
 
 默认配置面向 **河南地矿职业学院（校本部）**，其他使用相同 GiWiFi `gportal` 门户的学校也可以在「设置」里改门户地址与 AC 名称后使用。
@@ -68,13 +70,13 @@ Windows 桌面：
 
 ### Android
 
-1. 前往 [Releases](../../releases/latest) 下载 `GiWiFi-*-hndk.apk` 安装（或自行编译）
+1. 前往 [Releases](../../releases) 下载 `GiWiFi-*-hndk.apk` 安装（或自行编译）
 2. 连上校园 Wi-Fi，打开应用 →「设置」填手机号和密码 →「状态」点「一键认证」
 3. 在线后圆环显示「已在线」与实时在线时长，下方出现「下线」按钮
 
 ### Windows
 
-1. 前往 [Releases](../../releases/latest) 下载 `GiWiFi-*-win-x64.exe`，双击即用（便携单文件，首次启动自解压到临时目录）
+1. 前往 [Releases](../../releases) 下载 `GiWiFi-*-win-x64.exe`，双击即用（便携单文件，首次启动自解压到临时目录）
 2. 首次打开填写手机号与密码，点「一键认证」
 3. 「设置」里可开启**开机自启动**（写入 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`）
 4. 配置与记录保存在 `%APPDATA%\giwifi-desktop\settings.json`、`logs.json`
